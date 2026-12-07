@@ -35,21 +35,45 @@ html, body {
   right: 0;
   bottom: 0;
   overflow: hidden;
-  background: #090b10;
+  background: #07090d;
+  cursor: pointer;
 }
 
-/* BACKGROUND VIDEO */
+/* VIDEO NỀN (HIỂN THỊ HÌNH, TẮT TIẾNG) */
 
-.bg-layer {
+.bg-video {
   position: absolute;
   top: 50%;
   left: 50%;
+  z-index: 0;
+  object-fit: cover;
+  filter: brightness(0.62);
   transform: translate(-50%, -50%);
   transform-origin: center center;
-  object-fit: cover;
-  filter: brightness(0.55);
-  z-index: 1;
   pointer-events: none;
+}
+
+/* LỚP PHỦ TỐI NHẸ ĐỂ NỔI BẬT CHỮ */
+
+.bg-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: radial-gradient(circle at center, rgba(0, 0, 0, 0.12) 0%, rgba(0, 0, 0, 0.52) 100%);
+  pointer-events: none;
+}
+
+/* ẨN HOÀN TOÀN HÌNH ẢNH VIDEO 2, CHỈ GIỮ TIẾNG */
+
+.audio-only-video {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+  z-index: -1;
 }
 
 .container {
@@ -63,6 +87,35 @@ html, body {
   padding: 28px;
   transform: translate(-50%, -50%) rotate(90deg);
   transform-origin: center center;
+  pointer-events: none;
+}
+
+/* NÚT NHẮC CHẠM BẬT NHẠC (XOAY DỌC ĐỒNG BỘ) */
+
+.tap-prompt {
+  position: absolute;
+  top: 50%;
+  left: 26px;
+  z-index: 10;
+  transform: translate(-50%, -50%) rotate(90deg);
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  padding: 8px 18px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  color: rgba(255, 255, 255, 0.92);
+  white-space: nowrap;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.45);
+  transition: opacity .4s ease;
+  pointer-events: none;
+}
+
+.tap-prompt.hidden {
+  opacity: 0;
 }
 
 /* STAR & WATERMARK */
@@ -285,8 +338,16 @@ html, body {
 <body>
 
 <div id="stage" class="stage">
-  <!-- Video nền tắt tiếng (muted), tự chạy và lặp lại liên tục -->
-  <video id="bgVideo" class="bg-layer" src="VID_20261207_044755_957_bsl.mp4" autoplay loop muted playsinline></video>
+  <!-- VIDEO 1: Video nền hiển thị hình ảnh phía sau (đã tắt tiếng) -->
+  <video id="bgVideo" class="bg-video" src="VID_20261207_044755_957_bsl.mp4" autoplay loop muted playsinline></video>
+  <div class="bg-overlay"></div>
+
+  <!-- VIDEO 2: Chỉ lấy âm thanh, không hiển thị hình ảnh lên màn hình -->
+  <!-- Đổi 'nhac.mp4' thành đúng tên file video thứ 2 bạn tải lên GitHub -->
+  <video id="bgMusic" class="audio-only-video" src="nhac.mp4" loop preload="auto" playsinline></video>
+
+  <!-- Thông báo nhỏ nhắc chạm để phát nhạc nếu trình duyệt chặn tự phát -->
+  <div id="tapPrompt" class="tap-prompt">♪ Chạm màn hình để phát nhạc</div>
 
   <div id="lyricContainer" class="container">
 
@@ -312,29 +373,30 @@ html, body {
 
 const stage = document.getElementById("stage");
 const bgVideo = document.getElementById("bgVideo");
+const bgMusic = document.getElementById("bgMusic");
+const tapPrompt = document.getElementById("tapPrompt");
 const lyricContainer = document.getElementById("lyricContainer");
 
 function fitStageLayout() {
   const rect = stage.getBoundingClientRect();
-  const w = rect.width;
-  const h = rect.height;
-  if (!w || !h) return;
+  const W = rect.width;
+  const H = rect.height;
+  if (!W || !H) return;
 
-  // Khóa chiều rộng khung lời bài hát theo chiều cao thực tế của màn hình
-  lyricContainer.style.width = `${Math.min(h * 0.86, 620)}px`;
+  // Căn độ rộng khung chữ theo chiều dài dọc màn hình
+  lyricContainer.style.width = `${Math.min(H * 0.86, 620)}px`;
 
-  const isHorizontalVideo =
-    bgVideo.videoWidth > 0 && bgVideo.videoWidth > bgVideo.videoHeight;
+  // Tự nhận diện video nền ngang hay dọc để xoay khớp 100% khung hình
+  const vw = bgVideo.videoWidth;
+  const vh = bgVideo.videoHeight;
 
-  if (isHorizontalVideo) {
-    // Video nằm ngang -> xoay 90deg và phủ kín 100% khung hình
-    bgVideo.style.width = `${h}px`;
-    bgVideo.style.height = `${w}px`;
+  if (vw && vh && vw > vh && H > W) {
+    bgVideo.style.width = `${H}px`;
+    bgVideo.style.height = `${W}px`;
     bgVideo.style.transform = "translate(-50%, -50%) rotate(90deg)";
   } else {
-    // Video khung dọc hoặc đang tải -> phủ kín 100% khung hình
-    bgVideo.style.width = `${w}px`;
-    bgVideo.style.height = `${h}px`;
+    bgVideo.style.width = `${W}px`;
+    bgVideo.style.height = `${H}px`;
     bgVideo.style.transform = "translate(-50%, -50%)";
   }
 }
@@ -345,6 +407,36 @@ if (typeof ResizeObserver !== "undefined") {
   new ResizeObserver(fitStageLayout).observe(stage);
 }
 fitStageLayout();
+
+/* XỬ LÝ PHÁT TIẾNG TỪ VIDEO 2 & ĐỒNG BỘ LỜI */
+
+function startAudioSync() {
+  if (bgVideo.paused) {
+    bgVideo.play().catch(() => {});
+  }
+  bgMusic.currentTime = 0;
+  bgMusic.play().then(() => {
+    tapPrompt.classList.add("hidden");
+    startTime = Date.now();
+    lastIndex = -1;
+  }).catch(() => {
+    tapPrompt.classList.remove("hidden");
+  });
+}
+
+// Thử tự phát nhạc khi mở trang
+bgMusic.play().then(() => {
+  tapPrompt.classList.add("hidden");
+}).catch(() => {
+  tapPrompt.classList.remove("hidden");
+});
+
+// Chạm bất kỳ đâu trên màn hình để bật nhạc từ đầu (khớp 100% với lời)
+stage.addEventListener("click", () => {
+  if (bgMusic.paused) {
+    startAudioSync();
+  }
+});
 
 /* LYRICS (ĐÃ CĂN CHỈNH NHỊP CHUẨN) */
 
@@ -381,6 +473,7 @@ const progressFill = document.getElementById("progressFill");
 const totalDuration = 62.0;
 let startTime = Date.now();
 let lastIndex = -1;
+let prevElapsed = 0;
 
 let currentWordSpans = [];
 let currentLineStart = 0;
@@ -494,14 +587,29 @@ function updateWordHighlight(elapsed) {
 
 function updateLyrics() {
 
-  const elapsed = (Date.now() - startTime) / 1000;
+  let elapsed;
+
+  if (!bgMusic.paused && !isNaN(bgMusic.currentTime)) {
+    elapsed = bgMusic.currentTime;
+    if (elapsed < prevElapsed - 1) {
+      lastIndex = -1;
+    }
+    prevElapsed = elapsed;
+  } else {
+    elapsed = (Date.now() - startTime) / 1000;
+  }
 
   /* REPLAY AFTER TOTAL DURATION */
 
   if (elapsed >= totalDuration) {
 
+    if (!bgMusic.paused) {
+      bgMusic.currentTime = 0;
+    }
+
     startTime = Date.now();
     lastIndex = -1;
+    prevElapsed = 0;
 
     progressFill.style.width = "0%";
 
