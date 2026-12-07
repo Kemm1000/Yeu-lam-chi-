@@ -3,7 +3,7 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Cinematic Lyric</title>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -17,28 +17,35 @@
   box-sizing: border-box;
 }
 
-body {
+html, body {
+  width: 100%;
+  height: 100%;
   background: #090b10;
   color: white;
   font-family: 'Plus Jakarta Sans', sans-serif;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  width: 100vw;
-  height: 100vh;
   overflow: hidden;
-  position: relative;
+}
+
+/* KHUNG KHÓA CHẶT TOÀN MÀN HÌNH */
+
+.stage {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  overflow: hidden;
+  background: #090b10;
 }
 
 /* BACKGROUND VIDEO */
 
 .bg-layer {
-  position: fixed;
+  position: absolute;
   top: 50%;
   left: 50%;
-  width: 100vh;
-  height: 100vw;
-  transform: translate(-50%, -50%) rotate(90deg);
+  transform: translate(-50%, -50%);
+  transform-origin: center center;
   object-fit: cover;
   filter: brightness(0.55);
   z-index: 1;
@@ -46,14 +53,15 @@ body {
 }
 
 .container {
-  position: relative;
+  position: absolute;
+  top: 50%;
+  left: 50%;
   z-index: 2;
   width: 85vh;
   max-width: 620px;
-  flex-shrink: 0;
   text-align: left;
   padding: 28px;
-  transform: rotate(90deg);
+  transform: translate(-50%, -50%) rotate(90deg);
   transform-origin: center center;
 }
 
@@ -276,27 +284,67 @@ body {
 
 <body>
 
-<!-- Video nền tắt tiếng (muted), tự chạy và lặp lại liên tục -->
-<video class="bg-layer" src="VID_20261207_044755_957_bsl.mp4" autoplay loop muted playsinline></video>
+<div id="stage" class="stage">
+  <!-- Video nền tắt tiếng (muted), tự chạy và lặp lại liên tục -->
+  <video id="bgVideo" class="bg-layer" src="VID_20261207_044755_957_bsl.mp4" autoplay loop muted playsinline></video>
 
-<div class="container">
+  <div id="lyricContainer" class="container">
 
-  <div class="star-row">
-    <div class="star">★</div>
-    <span class="watermark">by Kemm🎀.</span>
+    <div class="star-row">
+      <div class="star">★</div>
+      <span class="watermark">by Kemm🎀.</span>
+    </div>
+
+    <div id="lyric" class="lyric-box"></div>
+
+    <div class="song-title">- Yêu Làm Chi -</div>
+
+    <div class="progress-track">
+      <div id="progressFill" class="progress-fill"></div>
+    </div>
+
   </div>
-
-  <div id="lyric" class="lyric-box"></div>
-
-  <div class="song-title">- Yêu Làm Chi -</div>
-
-  <div class="progress-track">
-    <div id="progressFill" class="progress-fill"></div>
-  </div>
-
 </div>
 
 <script>
+
+/* CĂN CHỈNH VIDEO NỀN & KHUNG CHỮ KHỚP CHUẨN TÂM MÀN HÌNH */
+
+const stage = document.getElementById("stage");
+const bgVideo = document.getElementById("bgVideo");
+const lyricContainer = document.getElementById("lyricContainer");
+
+function fitStageLayout() {
+  const rect = stage.getBoundingClientRect();
+  const w = rect.width;
+  const h = rect.height;
+  if (!w || !h) return;
+
+  // Khóa chiều rộng khung lời bài hát theo chiều cao thực tế của màn hình
+  lyricContainer.style.width = `${Math.min(h * 0.86, 620)}px`;
+
+  const isHorizontalVideo =
+    bgVideo.videoWidth > 0 && bgVideo.videoWidth > bgVideo.videoHeight;
+
+  if (isHorizontalVideo) {
+    // Video nằm ngang -> xoay 90deg và phủ kín 100% khung hình
+    bgVideo.style.width = `${h}px`;
+    bgVideo.style.height = `${w}px`;
+    bgVideo.style.transform = "translate(-50%, -50%) rotate(90deg)";
+  } else {
+    // Video khung dọc hoặc đang tải -> phủ kín 100% khung hình
+    bgVideo.style.width = `${w}px`;
+    bgVideo.style.height = `${h}px`;
+    bgVideo.style.transform = "translate(-50%, -50%)";
+  }
+}
+
+bgVideo.addEventListener("loadedmetadata", fitStageLayout);
+window.addEventListener("resize", fitStageLayout);
+if (typeof ResizeObserver !== "undefined") {
+  new ResizeObserver(fitStageLayout).observe(stage);
+}
+fitStageLayout();
 
 /* LYRICS (ĐÃ CĂN CHỈNH NHỊP CHUẨN) */
 
