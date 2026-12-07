@@ -30,7 +30,7 @@ body {
   position: relative;
 }
 
-/* BACKGROUND IMAGE */
+/* BACKGROUND VIDEO */
 
 .bg-layer {
   position: fixed;
@@ -39,12 +39,10 @@ body {
   width: 100vh;
   height: 100vw;
   transform: translate(-50%, -50%) rotate(90deg);
-  /* Thay 'bg.jpg' bằng tên file ảnh bạn tải lên GitHub hoặc dán link ảnh vào đây */
-  background-image: url('bg.jpg');
-  background-size: cover;
-  background-position: center;
+  object-fit: cover;
   filter: brightness(0.55);
   z-index: 1;
+  pointer-events: none;
 }
 
 .container {
@@ -278,7 +276,8 @@ body {
 
 <body>
 
-<div class="bg-layer"></div>
+<!-- Video nền tắt tiếng (muted), tự chạy và lặp lại liên tục -->
+<video class="bg-layer" src="VID_20261207_044755_957_bsl.mp4" autoplay loop muted playsinline></video>
 
 <div class="container">
 
