@@ -18,37 +18,76 @@
 }
 
 body {
-  background: transparent;
+  background: #090b10;
   color: white;
   font-family: 'Plus Jakarta Sans', sans-serif;
   display: flex;
   justify-content: center;
   align-items: center;
+  width: 100vw;
   height: 100vh;
   overflow: hidden;
   position: relative;
 }
 
+/* BACKGROUND IMAGE */
+
+.bg-layer {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  width: 100vh;
+  height: 100vw;
+  transform: translate(-50%, -50%) rotate(90deg);
+  /* Thay 'bg.jpg' bằng tên file ảnh bạn tải lên GitHub hoặc dán link ảnh vào đây */
+  background-image: url('bg.jpg');
+  background-size: cover;
+  background-position: center;
+  filter: brightness(0.55);
+  z-index: 1;
+}
+
 .container {
   position: relative;
   z-index: 2;
-  width: 86%;
-  max-width: 520px;
+  width: 85vh;
+  max-width: 620px;
+  flex-shrink: 0;
   text-align: left;
   padding: 28px;
+  transform: rotate(90deg);
+  transform-origin: center center;
 }
 
-/* STAR */
+/* STAR & WATERMARK */
+
+.star-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 20px;
+}
 
 .star {
   font-size: 25px;
   color: white;
-  margin-bottom: 20px;
   display: inline-block;
+  line-height: 1;
   text-shadow:
     0 0 8px white,
     0 0 22px rgba(130,190,255,.9);
   animation: starFloat 3s ease-in-out infinite;
+}
+
+.watermark {
+  font-size: 12px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, .85);
+  opacity: .42;
+  letter-spacing: .1em;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, .45);
+  user-select: none;
+  pointer-events: none;
 }
 
 /* LYRIC */
@@ -239,9 +278,14 @@ body {
 
 <body>
 
+<div class="bg-layer"></div>
+
 <div class="container">
 
-  <div class="star">★</div>
+  <div class="star-row">
+    <div class="star">★</div>
+    <span class="watermark">by Kemm🎀.</span>
+  </div>
 
   <div id="lyric" class="lyric-box"></div>
 
